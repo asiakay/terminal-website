@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Policy Shift Tracker</title>
+
+  <!-- PWA meta -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#000000" />
+
+  <!-- iOS support -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #111;
+      color: #eee;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    #results {
+      margin-top: 20px;
+      padding: 10px;
+      background: #1a1a1a;
+      border-radius: 8px;
+    }
+
+    .item {
+      padding: 12px;
+      border-bottom: 1px solid #333;
+    }
+
+    .item:last-child {
+      border-bottom: none;
+    }
+
+    button {
+      background: #3a7afe;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 1rem;
+      color: #fff;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Policy Shift Tracker</h1>
+  <button id="fetchBtn">Fetch Latest Actions</button>
+
+  <div id="results"></div>
+
+  <script>
+    // Register service worker
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/service-worker.js")
+        .catch(err => console.error("SW failed", err));
+    }
+
+    document.getElementById("fetchBtn").addEventListener("click", async () => {
+      const container = document.getElementById("results");
+      container.innerHTML = "Loading…";
+
+      try {
+        const res = await fetch(
+          "https://api.govinfo.gov/collections/CC-BY/2024-01-01T00:00:00Z?api_key=DEMO_KEY"
+        );
+
+        const data = await res.json();
+
+        if (!data?.packages?.length) {
+          container.innerHTML = "No results found.";
+          return;
+        }
+
+        container.innerHTML = data.packages
+          .slice(0, 10)
+          .map(pkg => `
+            <div class="item">
+              <strong>${pkg.title || "Untitled"}</strong><br/>
+              <small>${pkg.packageId}</small>
+            </div>
+          `)
+          .join("");
+      } catch (err) {
+        container.innerHTML = "Error fetching data.";
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>
